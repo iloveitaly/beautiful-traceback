@@ -1,3 +1,8 @@
+"""Beautiful traceback formatting.
+
+PYTEST_DONT_REWRITE
+"""
+
 from ._extension import load_ipython_extension
 from .config import configure, get_config
 from .formatting import LoggingFormatter, LoggingFormatterMixin

@@ -5,6 +5,10 @@ These tests verify that the plugin correctly formats tracebacks
 in pytest output when tests fail.
 """
 
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 
 from beautiful_traceback import formatting, pytest_plugin
@@ -295,6 +299,32 @@ def test_xfail_strict_expected_failure_is_xfail(pytester: pytest.Pytester) -> No
     assert "INTERNALERROR" not in output
     assert result.ret == pytest.ExitCode.OK
     result.assert_outcomes(xfailed=1)
+
+
+def test_no_assert_rewrite_warning_when_preimported(tmp_path: Path) -> None:
+    """Pre-importing before pytest startup must not trigger rewrite warnings."""
+    test_file = tmp_path / "test_ok.py"
+    test_file.write_text("def test_ok() -> None:\n    assert True\n", encoding="utf-8")
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            (
+                "import sys, beautiful_traceback, pytest; "
+                "beautiful_traceback.install(only_tty=False); "
+                "raise SystemExit(pytest.main(["
+                "'-W', 'error::pytest.PytestAssertRewriteWarning', "
+                "'-o', 'addopts=', '-q', sys.argv[1]"
+                "]))"
+            ),
+            str(test_file),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
 if __name__ == "__main__":
