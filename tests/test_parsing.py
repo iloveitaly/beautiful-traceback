@@ -1,11 +1,14 @@
 # pylint: disable=redefined-outer-name
 
 from beautiful_traceback import parsing
+from beautiful_traceback.common import ExceptionTraceback
 
 import tests.fixtures
 
 
-def _validate_traceback(tb_result, tb_expect):
+def _validate_traceback(
+    tb_result: ExceptionTraceback, tb_expect: ExceptionTraceback
+) -> None:
     assert tb_result.exc_name == tb_expect.exc_name
     assert tb_result.exc_msg == tb_expect.exc_msg
     assert tb_result.is_caused == tb_expect.is_caused
@@ -25,7 +28,7 @@ def _validate_traceback(tb_result, tb_expect):
     assert tb_result == tb_expect
 
 
-def test_parse_basic_trace():
+def test_parse_basic_trace() -> None:
     traceback_results = parsing.parse_tracebacks(tests.fixtures.BASIC_TRACEBACK_STR)
 
     assert len(traceback_results) == 1
@@ -34,7 +37,7 @@ def test_parse_basic_trace():
     _validate_traceback(tb_result, tb_expect)
 
 
-def test_parse_nested_trace():
+def test_parse_nested_trace() -> None:
     traceback_results = parsing.parse_tracebacks(tests.fixtures.CHAINED_TRACEBACK_STR)
     for tb_result, tb_expect in zip(
         traceback_results, tests.fixtures.CHAINED_TRACEBACK, strict=False

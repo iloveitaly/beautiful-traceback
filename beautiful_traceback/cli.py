@@ -71,8 +71,8 @@ def _create_injection_files(py_file: Path, pth_file: Path) -> None:
 run_startup_script()
 """
 
-    py_file.write_text(py_content)
-    pth_file.write_text("import _beautiful_traceback_injection\n")
+    py_file.write_text(py_content, encoding="utf-8")
+    pth_file.write_text("import _beautiful_traceback_injection\n", encoding="utf-8")
 
 
 def main() -> None:

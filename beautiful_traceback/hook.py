@@ -13,7 +13,7 @@ from beautiful_traceback import config, formatting
 log = logging.getLogger(__name__)
 
 
-def _source_location(func: typ.Callable) -> str:
+def _source_location(func: typ.Callable[..., object]) -> str:
     try:
         file = inspect.getfile(func)
         _, line = inspect.getsourcelines(func)
@@ -29,7 +29,23 @@ def _format_thread_header(thread: threading.Thread, color: bool) -> str:
     if not color:
         return text
 
-    return colorama.Fore.RED + colorama.Style.BRIGHT + text + colorama.Style.RESET_ALL
+    # colorama replaces int codes with ANSI strings at runtime on AnsiCodes instances
+    return (
+        str(colorama.Fore.RED)
+        + str(colorama.Style.BRIGHT)
+        + text
+        + str(colorama.Style.RESET_ALL)
+    )
+
+
+class _Excepthook(typ.Protocol):
+    def __call__(
+        self,
+        exc_type: type[BaseException],
+        exc_value: BaseException,
+        traceback: types.TracebackType | None,
+        thread: threading.Thread | None = None,
+    ) -> None: ...
 
 
 def init_excepthook(
@@ -37,11 +53,11 @@ def init_excepthook(
     local_stack_only: bool,
     exclude_patterns: typ.Sequence[str],
     show_aliases: bool = False,
-) -> typ.Callable:
+) -> _Excepthook:
     def excepthook(
         exc_type: type[BaseException],
         exc_value: BaseException,
-        traceback: types.TracebackType,
+        traceback: types.TracebackType | None,
         thread: threading.Thread | None = None,
     ) -> None:
         tb_str = (
@@ -170,7 +186,9 @@ def install(
     )
     sys.excepthook = excepthook
 
-    def thread_excepthook(args):
+    def thread_excepthook(args: threading.ExceptHookArgs) -> None:
+        if args.exc_value is None:
+            return
         excepthook(
             args.exc_type, args.exc_value, args.exc_traceback, thread=args.thread
         )

@@ -3,6 +3,7 @@
 # pylint: disable=unused-argument
 
 
+import builtins
 import os
 import random
 import re
@@ -10,11 +11,7 @@ import sched
 import subprocess as sp
 import sys
 import time
-
-try:
-    import __builtin__ as builtins  # type: ignore[import-not-found]
-except ImportError:
-    import builtins
+from collections.abc import Generator
 
 import pytest
 
@@ -55,7 +52,7 @@ TEST_PATHS_UNIX = [
 
 
 @pytest.fixture
-def env_setup():
+def env_setup() -> Generator[None, None, None]:
     formatting.TEST_PATHS = TEST_PATHS_WIN + TEST_PATHS_UNIX
     formatting.PWD = "/home/user/foss/myproject"
     yield
@@ -63,7 +60,7 @@ def env_setup():
     formatting.PWD = os.getcwd()
 
 
-def test_formatting_basic():
+def test_formatting_basic() -> None:
     for trace_str in tests.fixtures.ALL_TRACEBACK_STRS:
         tracebacks = parsing.parse_tracebacks(trace_str)
         for traceback in tracebacks:
@@ -83,7 +80,7 @@ def test_formatting_basic():
                 assert fname in line
 
 
-def test_formatting_exclude_patterns(env_setup):
+def test_formatting_exclude_patterns(env_setup: None) -> None:
     trace_str = tests.fixtures.BASIC_TRACEBACK_STR
     tracebacks = parsing.parse_tracebacks(trace_str)
     exclude_patterns = [r"click/core\.py"]
@@ -98,7 +95,7 @@ def test_formatting_exclude_patterns(env_setup):
         assert traceback.exc_name in tb_str
 
 
-def test_formatting_exclude_patterns_chained(env_setup):
+def test_formatting_exclude_patterns_chained(env_setup: None) -> None:
     trace_str = tests.fixtures.CHAINED_TRACEBACK_STR
     tracebacks = parsing.parse_tracebacks(trace_str)
     exclude_patterns = [r"subprocess\.py"]
@@ -113,7 +110,7 @@ def test_formatting_exclude_patterns_chained(env_setup):
     assert "KeyError" in tb_str
 
 
-def test_formatting_exclude_patterns_prunes_aliases(env_setup):
+def test_formatting_exclude_patterns_prunes_aliases(env_setup: None) -> None:
     tracebacks = parsing.parse_tracebacks(tests.fixtures.BASIC_TRACEBACK_STR)
     exclude_patterns = [r".+"]
 
@@ -126,7 +123,7 @@ def test_formatting_exclude_patterns_prunes_aliases(env_setup):
         assert formatting.ALIASES_HEAD not in tb_str
 
 
-def test_formatting_show_aliases_false_suppresses_aliases(env_setup):
+def test_formatting_show_aliases_false_suppresses_aliases(env_setup: None) -> None:
     tracebacks = parsing.parse_tracebacks(tests.fixtures.BASIC_TRACEBACK_STR)
 
     for traceback in tracebacks:
@@ -144,7 +141,9 @@ FORMATTING_TEST_CASES = [
 
 
 @pytest.mark.parametrize("fixture_index, term_width, pathsep_re", FORMATTING_TEST_CASES)
-def test_formatting(fixture_index, term_width, pathsep_re, env_setup):
+def test_formatting(
+    fixture_index: int, term_width: int, pathsep_re: str, env_setup: None
+) -> None:
     trace_str = tests.fixtures.ALL_TRACEBACK_STRS[fixture_index]
     for traceback in parsing.parse_tracebacks(trace_str):
         ctx = formatting._init_entries_context(
@@ -167,11 +166,11 @@ def test_formatting(fixture_index, term_width, pathsep_re, env_setup):
         assert len(pathsep_offsets) > 3 and len(set(pathsep_offsets)) == 1
 
 
-def _pong(depth):
+def _pong(depth: int) -> None:
     _ping(depth + 1)
 
 
-def _ping(depth=0):
+def _ping(depth: int = 0) -> None:
     # pylint:disable=raise-missing-from  ; that's the point of the test...
     if depth > 1:
         try:
@@ -192,7 +191,7 @@ def _ping(depth=0):
     _pong(depth + 1)
 
 
-def run_pingpong():
+def run_pingpong() -> None:
     sched1 = sched.scheduler(time.time, time.sleep)
     sched1.enter(0.1, 1, _ping, ())
     sched2 = sched.scheduler(time.time, time.sleep)
@@ -202,7 +201,7 @@ def run_pingpong():
     sched3.run()
 
 
-def test_pingpong():
+def test_pingpong() -> None:
     try:
         run_pingpong()
     except KeyError:
@@ -215,20 +214,20 @@ def test_pingpong():
         # TODO (mb 2020-08-14): compare to test.fixture.CHAINED_TRACEBACK
 
 
-def run_max_recursion():
-    def _mutual_recurse_a():
+def run_max_recursion() -> None:
+    def _mutual_recurse_a() -> None:
         if random.random() > 0.5:
             _mutual_recurse_b()
         else:
             _mutual_recurse_c()
 
-    def _mutual_recurse_b():
+    def _mutual_recurse_b() -> None:
         if random.random() > 0.5:
             _mutual_recurse_a()
         else:
             _mutual_recurse_c()
 
-    def _mutual_recurse_c():
+    def _mutual_recurse_c() -> None:
         if random.random() > 0.5:
             _mutual_recurse_a()
         else:
@@ -244,7 +243,7 @@ def run_max_recursion():
         print(tb_str)
 
 
-def main():
+def main() -> None:
     run_max_recursion()
 
     formatting.PWD = "/home/user/foss/myproject"

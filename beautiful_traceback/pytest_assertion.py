@@ -5,7 +5,9 @@ import os
 import pytest
 
 
-def get_exception_message_override(excinfo: pytest.ExceptionInfo) -> str | None:
+def get_exception_message_override(
+    excinfo: pytest.ExceptionInfo[BaseException],
+) -> str | None:
     """Return pytest's verbose exception message when rewriting adds detail.
 
     The plugin overrides pytest's longrepr rendering, which skips the
@@ -16,7 +18,7 @@ def get_exception_message_override(excinfo: pytest.ExceptionInfo) -> str | None:
     """
     try:
         repr_info = excinfo.getrepr(style="long")
-    except Exception:  # noqa: BLE001
+    except Exception:  # ruff: ignore[catch-exception-or-base-exception]
         return None
 
     reprcrash = getattr(repr_info, "reprcrash", None)
@@ -24,7 +26,7 @@ def get_exception_message_override(excinfo: pytest.ExceptionInfo) -> str | None:
         return None
 
     message = getattr(reprcrash, "message", None)
-    if not message:
+    if not isinstance(message, str) or not message:
         return None
 
     exc_name = type(excinfo.value).__name__
@@ -42,7 +44,9 @@ def get_exception_message_override(excinfo: pytest.ExceptionInfo) -> str | None:
     return message
 
 
-def get_pytest_assertion_details(excinfo: pytest.ExceptionInfo) -> str | None:
+def get_pytest_assertion_details(
+    excinfo: pytest.ExceptionInfo[BaseException],
+) -> str | None:
     """Return pytest's rewritten assertion lines for AssertionError.
 
     Pytest only provides left/right diffs when a module is rewritten during
@@ -57,7 +61,7 @@ def get_pytest_assertion_details(excinfo: pytest.ExceptionInfo) -> str | None:
         # pytest stores assertion diffs on its own repr object, not the exception.
         # Reference: https://github.com/pytest-dev/pytest/blob/main/src/_pytest/_code/code.py
         repr_info = excinfo.getrepr(style="long")
-    except Exception:  # noqa: BLE001
+    except Exception:  # ruff: ignore[catch-exception-or-base-exception]
         return None
 
     reprtraceback = getattr(repr_info, "reprtraceback", None)
@@ -78,8 +82,10 @@ def get_pytest_assertion_details(excinfo: pytest.ExceptionInfo) -> str | None:
     if not entry_lines:
         return None
 
-    lines = []
+    lines: list[str] = []
     for line in entry_lines:
+        if not isinstance(line, str):
+            continue
         stripped = line.lstrip()
         if stripped.startswith("E"):
             lines.append(stripped)

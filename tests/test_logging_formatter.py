@@ -7,27 +7,28 @@ exceptions in log output.
 
 import io
 import logging
+from pathlib import Path
 
 import pytest
 
 from beautiful_traceback import LoggingFormatter, LoggingFormatterMixin
 
 
-def test_logging_formatter_exists():
+def test_logging_formatter_exists() -> None:
     """Test that LoggingFormatter class exists and is importable."""
     assert LoggingFormatter is not None
     assert issubclass(LoggingFormatter, logging.Formatter)
     assert issubclass(LoggingFormatter, LoggingFormatterMixin)
 
 
-def test_logging_formatter_mixin_exists():
+def test_logging_formatter_mixin_exists() -> None:
     """Test that LoggingFormatterMixin exists and has required methods."""
     assert LoggingFormatterMixin is not None
     assert hasattr(LoggingFormatterMixin, "formatException")
     assert callable(LoggingFormatterMixin.formatException)
 
 
-def test_logging_formatter_basic_usage():
+def test_logging_formatter_basic_usage() -> None:
     """Test basic LoggingFormatter usage with a logger."""
     # Create a logger with our formatter
     logger = logging.getLogger("test_basic")
@@ -49,7 +50,7 @@ def test_logging_formatter_basic_usage():
         logger.removeHandler(handler)
 
 
-def test_logging_formatter_with_exception():
+def test_logging_formatter_with_exception() -> None:
     """Test that LoggingFormatter formats exceptions beautifully."""
     logger = logging.getLogger("test_exception")
     logger.setLevel(logging.ERROR)
@@ -75,7 +76,7 @@ def test_logging_formatter_with_exception():
         logger.removeHandler(handler)
 
 
-def test_logging_formatter_with_nested_exception():
+def test_logging_formatter_with_nested_exception() -> None:
     """Test LoggingFormatter with nested exceptions."""
     logger = logging.getLogger("test_nested")
     logger.setLevel(logging.ERROR)
@@ -90,7 +91,7 @@ def test_logging_formatter_with_nested_exception():
             try:
                 raise ValueError("Inner error")
             except ValueError:
-                raise RuntimeError("Outer error")  # noqa: B904
+                raise RuntimeError("Outer error")  # ruff: ignore[raise-without-from-inside-except]
         except RuntimeError:
             logger.exception("Nested exception occurred")
 
@@ -105,7 +106,7 @@ def test_logging_formatter_with_nested_exception():
         logger.removeHandler(handler)
 
 
-def test_logging_formatter_with_chained_exception():
+def test_logging_formatter_with_chained_exception() -> None:
     """Test LoggingFormatter with chained exceptions (raise ... from)."""
     logger = logging.getLogger("test_chained")
     logger.setLevel(logging.ERROR)
@@ -136,7 +137,7 @@ def test_logging_formatter_with_chained_exception():
         logger.removeHandler(handler)
 
 
-def test_logging_formatter_mixin_format_exception():
+def test_logging_formatter_mixin_format_exception() -> None:
     """Test LoggingFormatterMixin.formatException directly."""
     mixin = LoggingFormatterMixin()
 
@@ -158,7 +159,7 @@ def test_logging_formatter_mixin_format_exception():
         assert "Traceback (most recent call last):" in formatted
 
 
-def test_logging_formatter_uses_beautiful_formatting():
+def test_logging_formatter_uses_beautiful_formatting() -> None:
     """Test that LoggingFormatter actually uses beautiful-traceback formatting."""
     logger = logging.getLogger("test_beautiful_format")
     logger.setLevel(logging.ERROR)
@@ -170,10 +171,10 @@ def test_logging_formatter_uses_beautiful_formatting():
 
     try:
 
-        def inner():
+        def inner() -> None:
             raise ValueError("Beautiful test")
 
-        def outer():
+        def outer() -> None:
             inner()
 
         try:
@@ -211,11 +212,11 @@ def test_logging_formatter_uses_beautiful_formatting():
         logger.removeHandler(handler)
 
 
-def test_logging_formatter_mixin_as_base_class():
+def test_logging_formatter_mixin_as_base_class() -> None:
     """Test using LoggingFormatterMixin as a base class with custom formatter."""
 
     class CustomFormatter(LoggingFormatterMixin, logging.Formatter):
-        def __init__(self):
+        def __init__(self) -> None:
             super().__init__(fmt="[CUSTOM] %(levelname)s: %(message)s")
 
     logger = logging.getLogger("test_custom")
@@ -246,7 +247,7 @@ def test_logging_formatter_mixin_as_base_class():
         logger.removeHandler(handler)
 
 
-def test_logging_formatter_different_log_levels():
+def test_logging_formatter_different_log_levels() -> None:
     """Test that formatter works with different log levels."""
     logger = logging.getLogger("test_levels")
     logger.setLevel(logging.DEBUG)
@@ -274,7 +275,7 @@ def test_logging_formatter_different_log_levels():
         logger.removeHandler(handler)
 
 
-def test_logging_formatter_with_multiple_handlers():
+def test_logging_formatter_with_multiple_handlers() -> None:
     """Test that formatter works correctly with multiple handlers."""
     logger = logging.getLogger("test_multi_handler")
     logger.setLevel(logging.ERROR)
@@ -310,7 +311,7 @@ def test_logging_formatter_with_multiple_handlers():
         logger.removeHandler(handler2)
 
 
-def test_logging_formatter_with_unicode():
+def test_logging_formatter_with_unicode() -> None:
     """Test that formatter handles unicode characters correctly."""
     logger = logging.getLogger("test_unicode")
     logger.setLevel(logging.ERROR)
@@ -335,13 +336,13 @@ def test_logging_formatter_with_unicode():
         logger.removeHandler(handler)
 
 
-def test_logging_formatter_exception_in_different_function():
+def test_logging_formatter_exception_in_different_function() -> None:
     """Test that formatter shows the call stack correctly."""
 
-    def inner_function():
+    def inner_function() -> None:
         raise ValueError("Error in inner function")
 
-    def outer_function():
+    def outer_function() -> None:
         inner_function()
 
     logger = logging.getLogger("test_stack")
@@ -369,7 +370,7 @@ def test_logging_formatter_exception_in_different_function():
         logger.removeHandler(handler)
 
 
-def test_logging_formatter_with_extra_data():
+def test_logging_formatter_with_extra_data() -> None:
     """Test that formatter works with extra log data."""
     logger = logging.getLogger("test_extra")
     logger.setLevel(logging.INFO)
@@ -389,7 +390,7 @@ def test_logging_formatter_with_extra_data():
         logger.removeHandler(handler)
 
 
-def test_logging_formatter_backward_compatibility_typo():
+def test_logging_formatter_backward_compatibility_typo() -> None:
     """Test that the typo variant (LoggingFormaterMixin) still works."""
     from beautiful_traceback import LoggingFormaterMixin
 
@@ -404,7 +405,7 @@ def test_logging_formatter_backward_compatibility_typo():
     assert isinstance(formatter, LoggingFormatterMixin)
 
 
-def test_logging_formatter_exception_without_traceback():
+def test_logging_formatter_exception_without_traceback() -> None:
     """Test formatter with an exception that has no traceback."""
     mixin = LoggingFormatterMixin()
 
@@ -420,7 +421,7 @@ def test_logging_formatter_exception_without_traceback():
     assert "No traceback" in formatted
 
 
-def test_logging_formatter_integration_with_file_handler(tmp_path):
+def test_logging_formatter_integration_with_file_handler(tmp_path: Path) -> None:
     """Test that formatter works with FileHandler (writes to file)."""
     log_file = tmp_path / "test.log"
 

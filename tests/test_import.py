@@ -11,7 +11,7 @@ CONSUMER_REEXPORTS = Path(__file__).parent / "typing" / "consumer_reexports.py"
 
 
 def test_import() -> None:
-    """Test that the  can be imported."""
+    """Test that the package can be imported."""
     assert isinstance(beautiful_traceback.__name__, str)
 
 
