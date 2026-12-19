@@ -7,7 +7,7 @@ import threading
 import beautiful_traceback
 
 
-def test_threading_excepthook_installed():
+def test_threading_excepthook_installed() -> None:
     """Test that threading.excepthook is installed."""
     original_hook = threading.excepthook
 
@@ -19,7 +19,7 @@ def test_threading_excepthook_installed():
     assert threading.excepthook == threading.__excepthook__
 
 
-def test_threading_excepthook_formats_exception():
+def test_threading_excepthook_formats_exception() -> None:
     """Test that threading.excepthook properly formats exceptions."""
     beautiful_traceback.install(only_tty=False, color=False)
 
@@ -29,7 +29,7 @@ def test_threading_excepthook_formats_exception():
     try:
         sys.stderr = captured_output
 
-        def crasher():
+        def crasher() -> None:
             raise ValueError("Thread error message")
 
         t = threading.Thread(target=crasher, name="TestWorker")
@@ -47,7 +47,7 @@ def test_threading_excepthook_formats_exception():
         beautiful_traceback.uninstall()
 
 
-def test_threading_excepthook_daemon_suffix():
+def test_threading_excepthook_daemon_suffix() -> None:
     """Test that daemon threads show (daemon) suffix."""
     beautiful_traceback.install(only_tty=False, color=False)
 
@@ -57,7 +57,7 @@ def test_threading_excepthook_daemon_suffix():
     try:
         sys.stderr = captured_output
 
-        def crasher():
+        def crasher() -> None:
             raise RuntimeError("Daemon error")
 
         t = threading.Thread(target=crasher, name="DaemonWorker", daemon=True)
@@ -74,7 +74,7 @@ def test_threading_excepthook_daemon_suffix():
         beautiful_traceback.uninstall()
 
 
-def test_threading_excepthook_uninstall():
+def test_threading_excepthook_uninstall() -> None:
     """Test that uninstall restores original threading.excepthook."""
     original_hook = threading.excepthook
 

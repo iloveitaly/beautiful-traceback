@@ -95,7 +95,7 @@ def demo_nested_exception():
         try:
             settings = parse_config(invalid_json)
             return settings
-        except:  # noqa: E722
+        except:  # ruff: ignore[bare-except]
             # This will show both exceptions
             raise RuntimeError("Configuration loading failed") from None
 
@@ -164,7 +164,7 @@ def main():
         except KeyboardInterrupt:
             print("\n\nDemo interrupted by user.")
             sys.exit(0)
-        except Exception:  # noqa: BLE001
+        except Exception:  # ruff: ignore[catch-exception-or-base-exception]
             # The beautiful exception will be shown
             if i < len(demos):
                 input("\n\nPress Enter to continue to the next example...")

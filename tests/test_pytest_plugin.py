@@ -5,6 +5,10 @@ These tests verify that the plugin correctly formats tracebacks
 in pytest output when tests fail.
 """
 
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 
 from beautiful_traceback import formatting, pytest_plugin
@@ -12,7 +16,7 @@ from beautiful_traceback import formatting, pytest_plugin
 pytest_plugins = ["pytester"]
 
 
-def test_plugin_hooks_exist():
+def test_plugin_hooks_exist() -> None:
     """Verify the plugin hooks are defined."""
     assert hasattr(pytest_plugin, "pytest_addoption")
     assert hasattr(pytest_plugin, "pytest_runtest_makereport")
@@ -22,7 +26,7 @@ def test_plugin_hooks_exist():
     assert callable(pytest_plugin.pytest_exception_interact)
 
 
-def test_pytest_addoption():
+def test_pytest_addoption() -> None:
     """Test that pytest_addoption delegates to register_pytest_options."""
     from unittest.mock import Mock, patch
 
@@ -35,7 +39,7 @@ def test_pytest_addoption():
         mock_register.assert_called_once_with("beautiful_traceback", parser)
 
 
-def test_exc_to_traceback_str_integration():
+def test_exc_to_traceback_str_integration() -> None:
     """Test that exc_to_traceback_str works with real exceptions."""
     try:
         raise ValueError("Test error message")
@@ -51,7 +55,7 @@ def test_exc_to_traceback_str_integration():
         assert "test_exc_to_traceback_str_integration" in tb_str
 
 
-def test_formatting_with_local_stack_only():
+def test_formatting_with_local_stack_only() -> None:
     """Test formatting with local_stack_only=True."""
     try:
         raise RuntimeError("Local stack test")
@@ -71,7 +75,7 @@ def test_formatting_with_local_stack_only():
         assert "Local stack test" in tb_str_local
 
 
-def test_formatting_with_color():
+def test_formatting_with_color() -> None:
     """Test that color formatting works."""
     try:
         raise TypeError("Color test")
@@ -91,10 +95,10 @@ def test_formatting_with_color():
         assert "TypeError" in tb_str_no_color
 
 
-def test_exception_message_override_for_assertions():
+def test_exception_message_override_for_assertions() -> None:
     """Test that assertion errors include verbose messages."""
     try:
-        assert 1 == 2  # noqa: PLR0133
+        assert 1 == 2  # ruff: ignore[comparison-of-constant]
     except AssertionError:
         excinfo = pytest.ExceptionInfo.from_current()
         message = pytest_plugin.get_exception_message_override(excinfo)
@@ -110,10 +114,10 @@ def test_exception_message_override_for_assertions():
         assert "assert 1 == 2" in tb_str
 
 
-def test_pytest_assertion_details_capture():
+def test_pytest_assertion_details_capture() -> None:
     """Test that pytest assertion details are extracted."""
     try:
-        assert 1 == 2  # noqa: PLR0133
+        assert 1 == 2  # ruff: ignore[comparison-of-constant]
     except AssertionError:
         excinfo = pytest.ExceptionInfo.from_current()
         details = pytest_plugin.get_pytest_assertion_details(excinfo)
@@ -131,7 +135,9 @@ def test_pytest_assertion_details_capture():
         (AttributeError, "missing attribute"),
     ],
 )
-def test_exception_message_override_ignores_standard_message(exc_type, message):
+def test_exception_message_override_ignores_standard_message(
+    exc_type: type[BaseException], message: str
+) -> None:
     """Test that standard exception messages do not override."""
     try:
         raise exc_type(message)
@@ -141,7 +147,7 @@ def test_exception_message_override_ignores_standard_message(exc_type, message):
         assert message_override is None
 
 
-def test_chained_exceptions_in_formatting():
+def test_chained_exceptions_in_formatting() -> None:
     """Test that chained exceptions are formatted correctly."""
     try:
         try:
@@ -162,13 +168,13 @@ def test_chained_exceptions_in_formatting():
         assert "direct cause" in tb_str
 
 
-def test_nested_exceptions_in_formatting():
+def test_nested_exceptions_in_formatting() -> None:
     """Test that nested exceptions (context) are formatted correctly."""
     try:
         try:
             raise ValueError("First error")
         except ValueError:
-            raise RuntimeError("Second error")  # noqa: B904
+            raise RuntimeError("Second error")  # ruff: ignore[raise-without-from-inside-except]
     except RuntimeError as e:
         assert e.__traceback__ is not None
         tb_str = formatting.exc_to_traceback_str(
@@ -182,7 +188,7 @@ def test_nested_exceptions_in_formatting():
         assert "Second error" in tb_str
 
 
-def test_plugin_registered_with_pytest(pytestconfig):
+def test_plugin_registered_with_pytest(pytestconfig: pytest.Config) -> None:
     """Test that the plugin is actually registered with pytest."""
     # This test will only work if the plugin entry point is configured
     plugin_names = [
@@ -194,7 +200,7 @@ def test_plugin_registered_with_pytest(pytestconfig):
     assert any("beautiful_traceback" in name for name in plugin_names)
 
 
-def test_plugin_config_options_registered(pytestconfig):
+def test_plugin_config_options_registered(pytestconfig: pytest.Config) -> None:
     """Test that config options are registered and return correct default values."""
     from pytest_plugin_utils.config import get_pytest_option
 
@@ -223,7 +229,9 @@ def test_plugin_config_options_registered(pytestconfig):
     )
 
 
-def test_xfail_strict_unexpected_pass_does_not_internalerror(pytester: pytest.Pytester):
+def test_xfail_strict_unexpected_pass_does_not_internalerror(
+    pytester: pytest.Pytester,
+) -> None:
     """Strict XPASS is FAILED with no exception; do not crash while formatting."""
     pytester.makepyfile(
         """
@@ -246,7 +254,7 @@ def test_xfail_strict_unexpected_pass_does_not_internalerror(pytester: pytest.Py
 
 def test_xfail_strict_ini_unexpected_pass_does_not_internalerror(
     pytester: pytest.Pytester,
-):
+) -> None:
     """Global xfail_strict=true also marks unexpected passes as FAILED with no traceback."""
     pytester.makeini(
         """
@@ -273,7 +281,7 @@ def test_xfail_strict_ini_unexpected_pass_does_not_internalerror(
     result.stdout.fnmatch_lines(["*[XPASS(strict)]*Blocked by Issue #198*"])
 
 
-def test_xfail_strict_expected_failure_is_xfail(pytester: pytest.Pytester):
+def test_xfail_strict_expected_failure_is_xfail(pytester: pytest.Pytester) -> None:
     """Expected failures still report as XFAIL and do not fail the suite."""
     pytester.makepyfile(
         """
@@ -291,6 +299,32 @@ def test_xfail_strict_expected_failure_is_xfail(pytester: pytest.Pytester):
     assert "INTERNALERROR" not in output
     assert result.ret == pytest.ExitCode.OK
     result.assert_outcomes(xfailed=1)
+
+
+def test_no_assert_rewrite_warning_when_preimported(tmp_path: Path) -> None:
+    """Pre-importing before pytest startup must not trigger rewrite warnings."""
+    test_file = tmp_path / "test_ok.py"
+    test_file.write_text("def test_ok() -> None:\n    assert True\n", encoding="utf-8")
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            (
+                "import sys, beautiful_traceback, pytest; "
+                "beautiful_traceback.install(only_tty=False); "
+                "raise SystemExit(pytest.main(["
+                "'-W', 'error::pytest.PytestAssertRewriteWarning', "
+                "'-o', 'addopts=', '-q', sys.argv[1]"
+                "]))"
+            ),
+            str(test_file),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
 if __name__ == "__main__":

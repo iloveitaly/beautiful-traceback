@@ -1,6 +1,7 @@
 import os
 import sys
 import threading
+from collections.abc import Generator
 
 import pytest
 
@@ -9,7 +10,7 @@ from beautiful_traceback import configure, exc_to_json, formatting
 
 
 @pytest.fixture
-def env_setup():
+def env_setup() -> Generator[None, None, None]:
     test_dir = os.path.dirname(os.path.abspath(__file__))
     project_root = os.path.dirname(test_dir)
 
@@ -25,7 +26,7 @@ def env_setup():
     formatting.PWD = os.getcwd()
 
 
-def test_simple_exception(env_setup):
+def test_simple_exception(env_setup: None) -> None:
     result = {}
     try:
         raise ValueError("test error message")
@@ -52,7 +53,7 @@ def test_simple_exception(env_setup):
     assert "test_json_formatting.py" in frame["module"]
 
 
-def test_exception_chain_with_cause(env_setup):
+def test_exception_chain_with_cause(env_setup: None) -> None:
     result = {}
     try:
         try:
@@ -76,13 +77,13 @@ def test_exception_chain_with_cause(env_setup):
     assert isinstance(chained["frames"], list)
 
 
-def test_exception_chain_with_context(env_setup):
+def test_exception_chain_with_context(env_setup: None) -> None:
     result = {}
     try:
         try:
             raise KeyError("context_key")
         except KeyError:
-            raise ValueError("new error")  # noqa: B904
+            raise ValueError("new error")  # ruff: ignore[raise-without-from-inside-except]
     except ValueError:
         exc_info = sys.exc_info()
         assert exc_info[1] is not None
@@ -97,8 +98,8 @@ def test_exception_chain_with_context(env_setup):
     assert chained["relationship"] == "context"
 
 
-def test_local_stack_only_false(env_setup):
-    def library_function():
+def test_local_stack_only_false(env_setup: None) -> None:
+    def library_function() -> None:
         raise RuntimeError("library error")
 
     library_function.__module__ = "requests.sessions"
@@ -114,7 +115,7 @@ def test_local_stack_only_false(env_setup):
     assert len(result["frames"]) > 0
 
 
-def test_local_stack_only_true(env_setup):
+def test_local_stack_only_true(env_setup: None) -> None:
     result_local = {}
     result_all = {}
     try:
@@ -131,7 +132,7 @@ def test_local_stack_only_true(env_setup):
     assert len(result_local["frames"]) <= len(result_all["frames"])
 
 
-def test_exclude_patterns(env_setup):
+def test_exclude_patterns(env_setup: None) -> None:
     result = {}
     try:
         raise ValueError("test")
@@ -146,7 +147,7 @@ def test_exclude_patterns(env_setup):
     assert result["frames"] == []
 
 
-def test_exclude_patterns_chain(env_setup):
+def test_exclude_patterns_chain(env_setup: None) -> None:
     result = {}
     try:
         try:
@@ -166,7 +167,7 @@ def test_exclude_patterns_chain(env_setup):
     assert result["chain"][0]["frames"] == []
 
 
-def test_aliased_paths_not_full_paths(env_setup):
+def test_aliased_paths_not_full_paths(env_setup: None) -> None:
     result = {}
     try:
         raise ValueError("test")
@@ -181,7 +182,7 @@ def test_aliased_paths_not_full_paths(env_setup):
         assert frame["alias"], f"Expected alias to be set for: {module}"
 
 
-def test_circular_exception_reference(env_setup):
+def test_circular_exception_reference(env_setup: None) -> None:
     result = {}
     try:
         exc1 = ValueError("first")
@@ -198,7 +199,7 @@ def test_circular_exception_reference(env_setup):
     assert "chain" in result
 
 
-def test_exception_with_no_traceback(env_setup):
+def test_exception_with_no_traceback(env_setup: None) -> None:
     exc = ValueError("no traceback")
     result = exc_to_json((ValueError, exc, None))
 
@@ -207,7 +208,7 @@ def test_exception_with_no_traceback(env_setup):
     assert result["frames"] == []
 
 
-def test_frame_structure(env_setup):
+def test_frame_structure(env_setup: None) -> None:
     result = {}
     try:
         raise ValueError("test")
@@ -226,7 +227,7 @@ def test_frame_structure(env_setup):
     assert isinstance(frame["lineno"], int)
 
 
-def test_multiple_alias_types(env_setup):
+def test_multiple_alias_types(env_setup: None) -> None:
     result = {}
     try:
         raise ValueError("test")
@@ -239,8 +240,8 @@ def test_multiple_alias_types(env_setup):
     assert "<pwd>" in aliases_found
 
 
-def test_local_stack_only_filters_chain(env_setup):
-    def site_function():
+def test_local_stack_only_filters_chain(env_setup: None) -> None:
+    def site_function() -> None:
         raise KeyError("site error")
 
     site_function.__module__ = "requests.sessions"
@@ -265,7 +266,7 @@ def test_local_stack_only_filters_chain(env_setup):
                 assert frame["alias"] == "<pwd>"
 
 
-def test_thread_metadata(env_setup):
+def test_thread_metadata(env_setup: None) -> None:
     result = {}
     try:
         raise ValueError("test error in thread")
@@ -283,7 +284,7 @@ def test_thread_metadata(env_setup):
     assert result["thread"]["daemon"] is False
 
 
-def test_thread_metadata_daemon(env_setup):
+def test_thread_metadata_daemon(env_setup: None) -> None:
     result = {}
     try:
         raise RuntimeError("daemon thread error")
@@ -300,7 +301,7 @@ def test_thread_metadata_daemon(env_setup):
     assert result["thread"]["daemon"] is True
 
 
-def test_thread_metadata_none(env_setup):
+def test_thread_metadata_none(env_setup: None) -> None:
     result = {}
     try:
         raise ValueError("no thread metadata")
@@ -313,7 +314,7 @@ def test_thread_metadata_none(env_setup):
     assert "thread" not in result
 
 
-def test_exc_notes(env_setup):
+def test_exc_notes(env_setup: None) -> None:
     result = {}
     try:
         exc = ValueError("with notes")
@@ -328,7 +329,7 @@ def test_exc_notes(env_setup):
     assert result["notes"] == ["first note", "second note"]
 
 
-def test_exc_notes_absent(env_setup):
+def test_exc_notes_absent(env_setup: None) -> None:
     result = {}
     try:
         raise ValueError("no notes")
@@ -340,7 +341,7 @@ def test_exc_notes_absent(env_setup):
     assert "notes" not in result
 
 
-def test_exc_notes_in_chain(env_setup):
+def test_exc_notes_in_chain(env_setup: None) -> None:
     result = {}
     try:
         try:
@@ -358,7 +359,7 @@ def test_exc_notes_in_chain(env_setup):
     assert result["chain"][0]["notes"] == ["cause note"]
 
 
-def test_syntax_error_fields(env_setup):
+def test_syntax_error_fields(env_setup: None) -> None:
     result = {}
     try:
         exc = SyntaxError("bad syntax")
@@ -384,7 +385,7 @@ def test_syntax_error_fields(env_setup):
     assert se["msg"] == "bad syntax"
 
 
-def test_syntax_error_absent(env_setup):
+def test_syntax_error_absent(env_setup: None) -> None:
     result = {}
     try:
         raise ValueError("not a syntax error")
@@ -397,12 +398,12 @@ def test_syntax_error_absent(env_setup):
 
 
 @pytest.fixture(autouse=False)
-def clean_config():
+def clean_config() -> Generator[None, None, None]:
     yield
     bt_config._config.clear()
 
 
-def test_configure_exclude_patterns(env_setup, clean_config):
+def test_configure_exclude_patterns(env_setup: None, clean_config: None) -> None:
     configure(exclude_patterns=[r"test_json_formatting\.py"])
 
     result = {}
@@ -416,7 +417,9 @@ def test_configure_exclude_patterns(env_setup, clean_config):
     assert result["frames"] == []
 
 
-def test_configure_exclude_patterns_overridden_per_call(env_setup, clean_config):
+def test_configure_exclude_patterns_overridden_per_call(
+    env_setup: None, clean_config: None
+) -> None:
     configure(exclude_patterns=[r"test_json_formatting\.py"])
 
     result = {}
@@ -430,7 +433,7 @@ def test_configure_exclude_patterns_overridden_per_call(env_setup, clean_config)
     assert len(result["frames"]) > 0
 
 
-def test_configure_local_stack_only(env_setup, clean_config):
+def test_configure_local_stack_only(env_setup: None, clean_config: None) -> None:
     configure(local_stack_only=True)
 
     result = {}
@@ -445,7 +448,9 @@ def test_configure_local_stack_only(env_setup, clean_config):
         assert frame["alias"] == "<pwd>"
 
 
-def test_configure_local_stack_only_overridden_per_call(env_setup, clean_config):
+def test_configure_local_stack_only_overridden_per_call(
+    env_setup: None, clean_config: None
+) -> None:
     configure(local_stack_only=True)
 
     result_all = {}

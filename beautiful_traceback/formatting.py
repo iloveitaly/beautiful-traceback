@@ -53,21 +53,34 @@ def _get_terminal_width() -> int:
     return DEFAULT_COLUMNS
 
 
+# colorama replaces int codes with ANSI strings at runtime on AnsiCodes instances
 FMT_MODULE: str = (
-    colorama.Fore.CYAN + colorama.Style.NORMAL + "{0}" + colorama.Style.RESET_ALL
+    str(colorama.Fore.CYAN)
+    + str(colorama.Style.NORMAL)
+    + "{0}"
+    + str(colorama.Style.RESET_ALL)
 )
 FMT_CALL: str = (
-    colorama.Fore.YELLOW + colorama.Style.NORMAL + "{0}" + colorama.Style.RESET_ALL
+    str(colorama.Fore.YELLOW)
+    + str(colorama.Style.NORMAL)
+    + "{0}"
+    + str(colorama.Style.RESET_ALL)
 )
 FMT_LINENO: str = (
-    colorama.Fore.MAGENTA + colorama.Style.NORMAL + "{0}" + colorama.Style.RESET_ALL
+    str(colorama.Fore.MAGENTA)
+    + str(colorama.Style.NORMAL)
+    + "{0}"
+    + str(colorama.Style.RESET_ALL)
 )
 FMT_CONTEXT: str = "{0}"
 
 FMT_ERROR_NAME: str = (
-    colorama.Fore.RED + colorama.Style.BRIGHT + "{0}" + colorama.Style.RESET_ALL
+    str(colorama.Fore.RED)
+    + str(colorama.Style.BRIGHT)
+    + "{0}"
+    + str(colorama.Style.RESET_ALL)
 )
-FMT_ERROR_MSG: str = colorama.Style.BRIGHT + "{0}" + colorama.Style.RESET_ALL
+FMT_ERROR_MSG: str = str(colorama.Style.BRIGHT) + "{0}" + str(colorama.Style.RESET_ALL)
 
 
 class Row(typ.NamedTuple):
@@ -422,12 +435,16 @@ def _rows_to_lines(
 
         # bold any entries which are the current working directory
         if alias == "<pwd>":
-            yield line.replace(colorama.Style.NORMAL, colorama.Style.BRIGHT)
+            yield line.replace(str(colorama.Style.NORMAL), str(colorama.Style.BRIGHT))
         else:
             yield line
 
 
-def _traceback_to_entries(traceback: types.TracebackType) -> StackFrameEntryList:
+def _traceback_to_entries(
+    traceback: types.TracebackType | None,
+) -> StackFrameEntryList:
+    if traceback is None:
+        return []
     summary = tb.extract_tb(traceback)
     entries = []
     for entry in summary:
@@ -533,7 +550,7 @@ def get_tb_attr(ex: BaseException) -> types.TracebackType:
 
 def exc_to_traceback_str(
     exc_value: BaseException,
-    traceback: types.TracebackType,
+    traceback: types.TracebackType | None,
     color: bool = False,
     local_stack_only: bool = False,
     exc_msg_override: str | None = None,
@@ -546,7 +563,7 @@ def exc_to_traceback_str(
     tracebacks: list[ExceptionTraceback] = []
 
     cur_exc_value: BaseException = exc_value
-    cur_traceback: types.TracebackType = traceback
+    cur_traceback: types.TracebackType | None = traceback
 
     # Track seen exceptions to prevent infinite loops from circular references
     seen_exceptions: set[int] = set()
@@ -559,8 +576,8 @@ def exc_to_traceback_str(
             break
         seen_exceptions.add(exc_id)
 
-        next_cause = getattr(cur_exc_value, "__cause__", None)
-        next_context = getattr(cur_exc_value, "__context__", None)
+        next_cause = cur_exc_value.__cause__
+        next_context = cur_exc_value.__context__
 
         exc_msg = str(cur_exc_value)
         if exc_msg_override is not None and cur_exc_value is exc_value:
@@ -600,8 +617,14 @@ class LoggingFormatterMixin:
     # pylint:disable=invalid-name   # logging module naming convention
     # pylint:disable=no-self-use    # because mixin
 
-    def formatException(self, ei) -> str:
+    def formatException(
+        self,
+        ei: tuple[type[BaseException], BaseException, types.TracebackType | None]
+        | tuple[None, None, None],
+    ) -> str:
         _, exc_value, traceback = ei
+        if exc_value is None:
+            return ""
         return exc_to_traceback_str(exc_value, traceback, color=True)
 
 

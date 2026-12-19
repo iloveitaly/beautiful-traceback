@@ -53,5 +53,5 @@ def get_config() -> dict[str, typ.Any]:
     return _config.copy()
 
 
-def get_default(key: str, fallback: typ.Any) -> typ.Any:
-    return _config.get(key, fallback)
+def get_default[T](key: str, fallback: T) -> T:
+    return typ.cast(T, _config.get(key, fallback))

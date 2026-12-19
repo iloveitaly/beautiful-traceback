@@ -10,6 +10,8 @@ extracts those repr details and appends them to beautiful_traceback output.
 import os
 from collections.abc import Generator
 
+# pluggy is a required dependency of pytest when this pytest11 plugin runs
+import pluggy  # ty: ignore[missing-direct-dependency]
 import pytest
 from pytest import Config
 from pytest_plugin_utils.config import (
@@ -78,7 +80,9 @@ def _opt_str_list(config_obj: Config, key: str, fallback: list[str]) -> list[str
     return fallback
 
 
-def _format_traceback(excinfo: pytest.ExceptionInfo, config_obj: Config) -> str:
+def _format_traceback(
+    excinfo: pytest.ExceptionInfo[BaseException], config_obj: Config
+) -> str:
     """Format a traceback with beautiful_traceback styling and pytest details."""
     message_override = get_exception_message_override(excinfo)
     assertion_details = get_pytest_assertion_details(excinfo)
@@ -111,13 +115,17 @@ def _format_traceback(excinfo: pytest.ExceptionInfo, config_obj: Config) -> str:
         ),
     )
 
-    if assertion_details:
+    if assertion_details is not None and assertion_details:
         formatted_traceback += os.linesep + assertion_details + os.linesep
 
     return formatted_traceback
 
 
-def _should_format_traceback(config_obj: Config, call, report) -> bool:
+def _should_format_traceback(
+    config_obj: Config,
+    call: pytest.CallInfo[object],
+    report: pytest.TestReport | pytest.CollectReport,
+) -> bool:
     """Return whether this report has an exception traceback to restyle.
 
     Skip the strict-xfail unexpected-pass shape: ``report.failed`` is True,
@@ -126,34 +134,42 @@ def _should_format_traceback(config_obj: Config, call, report) -> bool:
     """
     return (
         _opt_bool(config_obj, "enable_beautiful_traceback")
-        and report.failed
+        and bool(report.failed)
         and call.excinfo is not None
     )
 
 
-def pytest_addoption(parser) -> None:
+def pytest_addoption(parser: pytest.Parser) -> None:
     register_pytest_options(_namespace, parser)
 
 
 @pytest.hookimpl(hookwrapper=True)
-def pytest_runtest_makereport(item, call) -> Generator[None, None, None]:
+def pytest_runtest_makereport(
+    item: pytest.Item, call: pytest.CallInfo[None]
+) -> Generator[None, pluggy.Result[pytest.TestReport], None]:
     """Format test execution tracebacks with beautiful_traceback.
 
     This hook runs during the test execution phase and replaces pytest's
     default traceback formatting with beautiful_traceback's output.
     """
-    outcome = yield  # type: ignore[misc]
-    report = outcome.get_result()  # type: ignore[attr-defined]
+    outcome = yield
+    report = outcome.get_result()
 
     if _should_format_traceback(item.config, call, report):
+        assert call.excinfo is not None
         report.longrepr = _format_traceback(call.excinfo, item.config)
 
 
-def pytest_exception_interact(node, call, report) -> None:
+def pytest_exception_interact(
+    node: pytest.Item | pytest.Collector,
+    call: pytest.CallInfo[object],
+    report: pytest.TestReport | pytest.CollectReport,
+) -> None:
     """Format collection-phase tracebacks with beautiful_traceback.
 
     This hook runs during collection (e.g., import errors, fixture errors)
     and ensures those errors also use beautiful_traceback formatting.
     """
     if _should_format_traceback(node.config, call, report):
+        assert call.excinfo is not None
         report.longrepr = _format_traceback(call.excinfo, node.config)
